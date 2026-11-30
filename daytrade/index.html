@@ -25,7 +25,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 3px;b
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}summary{font-weight:600}
 details p,details li{color:#c4c9d2;font-size:13px}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}.stat div{background:#11141a;border-radius:10px;padding:6px}.stat b{display:block;font-size:20px}
-.tabs{display:flex;gap:6px;margin:6px 0}.tabs button{flex:1;font-weight:700}.tabs button.on{background:#0e7490;border-color:#0e7490;color:#fff}
+.tabs{display:flex;gap:4px;margin:6px 0}.tabs button{flex:1;font-weight:700;font-size:14px;padding:7px 6px}.tabs button.on{background:#0e7490;border-color:#0e7490;color:#fff}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0}.chips button{padding:4px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
 .tf{display:flex;background:#11141a;border-radius:10px;padding:3px;margin:6px 0}.tf button{flex:1;border:none;background:none;padding:6px 0;color:var(--mut)}.tf button.on{background:#232733;color:#22d3ee;font-weight:700}
 .rhd{display:flex;align-items:flex-end;gap:8px}.rhd .px{font-size:30px;font-weight:800;line-height:1}
@@ -60,11 +60,21 @@ button.ntf{padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap}bu
 .st.in{background:#083344;color:#67e8f9}
 .st.stop{background:#4a1719;color:#ff8a8c}
 .st.tgt{background:#3d300e;color:#f5c451}
+
+#vChart{height:360px;margin-top:6px;width:100%}
+.vdays{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0 2px;margin:2px 0 6px}
+.vdays button{padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:0 0 auto}
+.vdays button.on{background:#0e7490;border-color:#0e7490;color:#fff}
+.vres{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+@media(min-width:520px){.vres{grid-template-columns:1fr 1fr}}
+.vres .meta{font-size:13px;color:#c4c9d2;margin-top:4px;line-height:1.5}
+.vres .pnl{font-size:22px;font-weight:800;margin-top:4px}
+button.rev{padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 </style></head><body>
 <div class="top"><div class="row"><b>⚡ 史塔克交易助手</b><span id="clock" class="mut"></span><span class="sp"></span><button id="ntf" class="ntf">🔔 開啟通知</button><a href="../" class="mut">選股網站</a></div>
 <div class="row" style="margin-top:4px"><span id="tx" class="mut">加權 —</span><span class="sp"></span><span id="feed" class="b gr">連線中…</span></div>
 <div id="ntfHint" class="mut" style="margin-top:2px">網頁要開著才會通知</div></div>
-<div class="tabs"><button id="tbDT" class="on">⚡ 當沖</button><button id="tbRD">📐 型態雷達</button></div>
+<div class="tabs"><button id="tbDT" class="on">⚡ 當沖</button><button id="tbRV">⏮ 回顧</button><button id="tbRD">📐 型態雷達</button></div>
 <div id="secDT"><div id="banners"></div>
 
 <h2>🧭 紀律</h2>
@@ -95,6 +105,19 @@ button.ntf{padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap}bu
 <div class="car" id="rCar"></div>
 </div>
 
+
+<div id="secRV" style="display:none">
+<div class="row"><input id="vCode" placeholder="輸入代號" inputmode="numeric" style="flex:1;font-size:17px" enterkeyhint="search"><button id="vGo" class="bigbtn">查看</button></div>
+<div class="chips" id="vChips"></div>
+<div class="vdays" id="vDates"></div>
+<div class="card" style="padding:10px 8px">
+<div class="rhd"><div><div><b id="vName" style="font-size:17px">—</b> <span id="vDaylab" class="b gr"></span></div><div class="mut" id="vOr">選股票和日期，回顧開盤區間與模擬進出場</div></div></div>
+<div id="vChart"></div>
+<div class="lg"><span><i style="border-color:#f5a524"></i>第一根高</span><span><i style="border-color:#22c55e"></i>第一根低</span><span><i style="border-color:#ff4d4f;border-top-style:dashed"></i>多目標</span><span><i style="border-color:#22c55e;border-top-style:dashed"></i>空目標</span><span>▲進場 ■停損 ★達標 ◆13:00</span></div>
+</div>
+<div class="vres" id="vRes"></div>
+<div class="mut" id="vNote" style="margin-top:6px"></div>
+</div>
 <details><summary>📖 說明</summary>
 <ul>
 <li>每檔股票有兩張卡：<b>做多</b>（紅）和<b>做空</b>（綠）。狀態依盤中 5 分K 先後判斷：<b>未觸發</b>／<b>已觸發(進場)</b>／<b>已停損</b>／<b>已達標</b>。同一根K同時碰到停損和目標時，先算停損。</li>
@@ -116,6 +139,7 @@ button.ntf{padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap}bu
 <li><b>信心 %</b>：不是勝率，也沒有回測過，只是規則分數（滿分100）：①對稱度30分（兩個底／兩個肩高度越接近越高）②突破量30分（突破那根的量是前20根平均的2倍以上給滿分；還沒突破＝0分）③深度20分（型態夠深、不是小波動）④時間20分（花越久形成越可靠）。失敗的型態最多15分。所以「成形中」的分數本來就比較低。</li>
 <li><b>型態清單</b>：W雙底、M雙頂、頭肩底、頭肩頂、箱型整理／突破／跌破、對稱三角、上升三角、下降三角、三角突破／跌破、上升旗形、下降旗形、多頭趨勢（頭頭高底底高）、空頭趨勢。5分K只找W底、M頭、箱型（雜訊多，條件更嚴）。</li>
 <li><b>資料</b>：日K、5分K、今天的K棒都是鉅亨網即時抓。15／30／60分的「前幾天」是每晚預先存好的（候選股＋熱門股，來源 Yahoo），今天的部分用5分K即時組起來；沒預存的股票只能看今天。</li>
+<li><b>⏮ 回顧5分K</b>：看前一個交易日（也可選近 5～7 個交易日）的 5 分K，畫出第一根（09:00–09:05）高低，並依小胖規則模擬多空：做多突破第一根高點進場、停損＝低點、目標＝高點＋2×區間；做空跌破第一根低點進場、停損＝高點、目標＝低點−2×區間；同一根K同時碰到停損和目標時先算停損；到 13:00 還沒出場就用 13:00 那根開盤價（沒有則用 13:00 前最後收盤）強制平倉。損益以 1 張（1000 股）計算，已扣手續費（0.1425%×0.26，最低 20 元，買賣各一次）和當沖稅 0.15%。這是回測不是實單。候選股、熱門股與自行輸入的代號都能看；點當沖卡片上的「回顧5分K」也會跳過來。預存資料每晚更新，即時資料走鉅亨（通常只有最近一個交易日）。</li>
 </ul>
 <div class="row"><span class="mut">手續費折數</span><input id="sDisc" class="w" inputmode="decimal"><span class="mut">最低手續費</span><input id="sMin" class="w" inputmode="numeric"><button id="sSave">存</button><button id="resetDay">清除今日紀錄</button></div>
 </details>
@@ -294,7 +318,7 @@ function renderCards(){const w=watch(),box=$('cards');const keep={};
    box.appendChild(wrap);if(!BARS[c])loadBars(c)}
   keep[c]=1;box.appendChild(wrap);const q=Q[c]||{},s=sig(c),cd=cand?.list.find(x=>x.c===c);
   const pc=q.pct>0?'up':q.pct<0?'dn':'';
-  wrap.querySelector('.hd').innerHTML=`<div class="row"><div><b>${c} ${q.n||cd?.n||''}</b> ${dtBadges(c)}${cd?.sec?'<span class="b y">★族群</span>':''}<div class="mut">${s.txt||''}${BARS[c]&&!BARS[c].today?'（圖為前一日）':''}</div></div><span class="sp"></span><div style="text-align:right"><div class="big ${pc}">${f2(q.p)}</div><div class="${pc}" style="font-size:13px">${q.pct!=null?(q.pct>0?'+':'')+q.pct.toFixed(2)+'%':''} · ${q.v?Math.round(q.v).toLocaleString()+'張':''}</div></div><button class="x" data-hide="${c}">✕</button></div>`;
+  wrap.querySelector('.hd').innerHTML=`<div class="row"><div><b>${c} ${q.n||cd?.n||''}</b> ${dtBadges(c)}${cd?.sec?'<span class="b y">★族群</span>':''}<div class="mut">${s.txt||''}${BARS[c]&&!BARS[c].today?'（圖為前一日）':''}</div></div><span class="sp"></span><div style="text-align:right"><div class="big ${pc}">${f2(q.p)}</div><div class="${pc}" style="font-size:13px">${q.pct!=null?(q.pct>0?'+':'')+q.pct.toFixed(2)+'%':''} · ${q.v?Math.round(q.v).toLocaleString()+'張':''}</div></div><button class="rev" data-rev="${c}">回顧5分K</button><button class="x" data-hide="${c}">✕</button></div>`;
   wrap.querySelector('.pbw').innerHTML=patBadges(c);
   fillSide(wrap.querySelector('#card_'+c+'_L'),c,s,'L');
   fillSide(wrap.querySelector('#card_'+c+'_S'),c,s,'S');
@@ -308,7 +332,7 @@ function renderTop(){const t=tpe();$('clock').textContent=t.toTimeString().slice
  if(!lastOk)$('feed').textContent=feedErr?'報價失敗':'連線中…';else if(open){const lag=Math.round(Date.now()/1000-ts);$('feed').textContent='最後成交 '+lag+' 秒前';$('feed').className='b '+(lag<=15?'g':lag<=60?'y':'r')}else{$('feed').textContent='收盤 · 資料 '+(ts?tpe(new Date(ts*1000)).toTimeString().slice(0,5):'');$('feed').className='b gr'}}
 function renderCand(){if(!cand)return;$('cDate').textContent=cand.date+' 資料';const br=cand.breadth,ok=cand.taiex>cand.ma20&&br>50;
  $('gate').innerHTML=`加權 ${f2(cand.taiex)}（月線 ${f2(cand.ma20)}）· 上漲家數 ${br}% · ${ok?'<span class="b g">順風</span>':'<span class="b r">逆風，少做</span>'}`;
- const w=watch();$('cTab').innerHTML='<tr><th>股票</th><th>收</th><th>漲幅</th><th>量比</th><th></th></tr>'+cand.list.map(x=>`<tr><td>${x.c} ${x.n} ${x.sec?'★':''}${x.lim?' <span class="b r">漲停</span>':''}${dtBadges(x.c)}${(()=>{const q=(x.pat||[]).find(q=>q.st!=='失敗');return q?`<br><span class="pb" data-goto="${x.c}|D">${nm(q.n)} ${q.st}${q.tgt!=null?' 目標 '+f2(q.tgt):''}</span>`:''})()}</td><td>${x.p}</td><td class="up">+${x.ch}%</td><td>${x.vr}x</td><td>${w.includes(x.c)?'<span class="mut">觀察中</span>':`<button data-watch="${x.c}">＋</button>`}</td></tr>`).join('')}
+ const w=watch();$('cTab').innerHTML='<tr><th>股票</th><th>收</th><th>漲幅</th><th>量比</th><th></th></tr>'+cand.list.map(x=>`<tr><td>${x.c} ${x.n} ${x.sec?'★':''}${x.lim?' <span class="b r">漲停</span>':''}${dtBadges(x.c)}${(()=>{const q=(x.pat||[]).find(q=>q.st!=='失敗');return q?`<br><span class="pb" data-goto="${x.c}|D">${nm(q.n)} ${q.st}${q.tgt!=null?' 目標 '+f2(q.tgt):''}</span>`:''})()}</td><td>${x.p}</td><td class="up">+${x.ch}%</td><td>${x.vr}x</td><td>${w.includes(x.c)?'<span class="mut">觀察中</span>':`<button data-watch="${x.c}">＋</button>`} <button class="rev" data-rev="${x.c}">回顧</button></td></tr>`).join('')}
 function renderAll(){renderTop();renderDisc();renderCards();renderCand()}
 
 // ---- 啟動 ----
@@ -381,10 +405,12 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-rc],[data-
   if(t.dataset.pi!=null){RD.sel=+t.dataset.pi;rDraw();rCards();window.scrollTo({top:$('rChart').getBoundingClientRect().top+scrollY-120,behavior:'smooth'})}
   if(t.dataset.goto){const [c,tf]=t.dataset.goto.split('|');showTab('RD');rScan(c,tf)}});
 $('rGo').onclick=()=>rScan($('rCode').value);$('rCode').addEventListener('keydown',e=>{if(e.key==='Enter')rScan($('rCode').value)});
-function showTab(x){$('secDT').style.display=x==='DT'?'':'none';$('secRD').style.display=x==='RD'?'':'none';$('tbDT').classList.toggle('on',x==='DT');$('tbRD').classList.toggle('on',x==='RD');
-  if(x==='RD'){rChips();if(!RD.c)rScan((cand&&cand.list[0]?.c)||'2330','D');clearInterval(rTimer);rTimer=setInterval(()=>{if(!document.hidden&&RD.c)rScan()},30000)}else clearInterval(rTimer);
-  try{history.replaceState(null,'',location.pathname+location.search+(x==='RD'?'#radar':''))}catch(e){}}
-$('tbDT').onclick=()=>showTab('DT');$('tbRD').onclick=()=>showTab('RD');
+function showTab(x){$('secDT').style.display=x==='DT'?'':'none';$('secRD').style.display=x==='RD'?'':'none';$('secRV').style.display=x==='RV'?'':'none';
+  $('tbDT').classList.toggle('on',x==='DT');$('tbRD').classList.toggle('on',x==='RD');$('tbRV').classList.toggle('on',x==='RV');
+  if(x==='RD'){rChips();if(!RD.c)rScan((cand&&cand.list[0]?.c)||'2330','D');clearInterval(rTimer);rTimer=setInterval(()=>{if(!document.hidden&&RD.c)rScan()},30000)}
+  else{clearInterval(rTimer);if(x==='RV'){vChips();requestAnimationFrame(()=>{if(!RV.c)vScan((cand&&cand.list[0]?.c)||'2330');else if(RV.chart)RV.chart.timeScale().fitContent()})}}
+  try{history.replaceState(null,'',location.pathname+location.search+(x==='RD'?'#radar':x==='RV'?'#review':''))}catch(e){}}
+$('tbDT').onclick=()=>showTab('DT');$('tbRD').onclick=()=>showTab('RD');$('tbRV').onclick=()=>showTab('RV');
 // 當沖卡片：日K與5分型態小標籤
 async function dayPat(c){if(DPAT[c])return;DPAT[c]='…';const cd=cand?.list.find(x=>x.c===c);
   try{const b=toBars(await cny(`/charting/history?resolution=D&symbol=TWS:${c}:STOCK`));DPAT[c]=PAT.detect(b,'D')}catch(e){DPAT[c]=cd?.pat||[]}}
@@ -396,8 +422,129 @@ function patBadges(c){let h='';const dp=Array.isArray(DPAT[c])?DPAT[c]:null;if(!
   return h}
 const MPAT={};
 
+
+// ===== ⏮ 回顧5分K（小胖開盤區間，昨日／近幾日）=====
+const K5FILE={};
+let RV={c:null,date:null,days:{},bars:[],name:'',note:'',chart:null,src:''};
+function feeK(amt){return Math.max(20,Math.round(amt*0.001425*0.26))}
+function taxK(amt){return Math.round(amt*0.0015)}
+function pnlK(side,entry,exitPx){const ent=entry*1000,ex=exitPx*1000,buy=side==='L'?ent:ex,sell=side==='L'?ex:ent;return Math.round(sell-buy-feeK(buy)-feeK(sell)-taxK(sell))}
+function hmOf(t){const d=tpe(new Date(t*1000));return d.getHours()*100+d.getMinutes()}
+function hhmm(t){return tpe(new Date(t*1000)).toTimeString().slice(0,5)}
+function ymdOf(t){const d=tpe(new Date(t*1000));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function md(s){return s?s.slice(5).replace('-','/'):''}
+function prevTradeDate(dates){const td=today(),past=dates.filter(d=>d<td).sort();return past.length?past[past.length-1]:(dates.slice().sort().pop()||'')}
+function barExit(side,o,h,l,c,stop,tgt){if(side==='L'){if(o<=stop)return['stop',o];if(o>=tgt)return['target1',o];if(l<=stop)return['stop',stop];if(h>=tgt)return['target1',tgt]}
+  else{if(o>=stop)return['stop',o];if(o<=tgt)return['target1',o];if(h>=stop)return['stop',stop];if(l<=tgt)return['target1',tgt]}return[null,null]}
+function simSide(side,first,bars){
+  const hi=first.h,lo=first.l,rng=+(hi-lo).toFixed(2);
+  const entry=side==='L'?hi:lo,stop=side==='L'?lo:hi,tgt=side==='L'?+(hi+2*rng).toFixed(2):+(lo-2*rng).toFixed(2);
+  const risk=Math.round(rng*1000),ev=[],res={side,entry,stop,tgt,rng,risk,st:'未觸發',fillT:null,fillPx:null,exitT:null,exitPx:null,exit:'',pnl:null,ev};
+  if(!(rng>0)){res.st='無區間';return res}
+  const tradeBars=bars.filter(b=>{const hm=hmOf(b.t);return hm>=905&&hm<1300});
+  const b1300=bars.find(b=>hmOf(b.t)>=1300);
+  let filled=false,fillPx=null;
+  const take=(t,kind,px)=>{res.st=kind==='stop'?'已停損':kind==='target1'?'已達標':'13:00平倉';res.exit=kind;res.exitT=t;res.exitPx=px;res.pnl=pnlK(side,fillPx,px);ev.push({t,kind,px})};
+  for(const b of tradeBars){
+    if(!filled){
+      const gap=side==='L'?b.o>entry:b.o<entry,cross=side==='L'?b.h>entry:b.l<entry;
+      if(gap||cross){
+        filled=true;fillPx=gap?b.o:entry;res.fillPx=fillPx;res.fillT=b.t;res.st='已觸發(進場)';ev.push({t:b.t,kind:'entry',px:fillPx});
+        if(gap){if(side==='L'){if(b.o>=tgt){take(b.t,'target1',b.o);return res}if(b.l<=stop){take(b.t,'stop',stop);return res}if(b.h>=tgt){take(b.t,'target1',tgt);return res}}
+          else{if(b.o<=tgt){take(b.t,'target1',b.o);return res}if(b.h>=stop){take(b.t,'stop',stop);return res}if(b.l<=tgt){take(b.t,'target1',tgt);return res}}}
+        else{if(side==='L'){if(b.l<=stop){take(b.t,'stop',stop);return res}if(b.h>=tgt){take(b.t,'target1',tgt);return res}}
+          else{if(b.h>=stop){take(b.t,'stop',stop);return res}if(b.l<=tgt){take(b.t,'target1',tgt);return res}}}
+      }
+    }else{const[kind,px]=barExit(side,b.o,b.h,b.l,b.c,stop,tgt);if(kind){take(b.t,kind,px);return res}}
+  }
+  if(filled){const use1300=b1300&&hmOf(b1300.t)===1300;take(use1300?b1300.t:tradeBars[tradeBars.length-1].t,'force_1300',use1300?b1300.o:tradeBars[tradeBars.length-1].c)}
+  return res}
+async function loadK5file(c){if(K5FILE[c]!==undefined)return K5FILE[c];
+  try{const r=await fetch('k5/'+c+'.json?_='+Date.now(),{cache:'no-store'});K5FILE[c]=r.ok?await r.json():null}catch(e){K5FILE[c]=null}return K5FILE[c]}
+function unpackK5(file){const days={};if(!file||!file.days)return days;
+  Object.entries(file.days).forEach(([d,arr])=>{days[d]=(arr||[]).map(x=>({t:x[0],o:x[1],h:x[2],l:x[3],c:x[4],v:x[5]||0})).sort((a,b)=>a.t-b.t)});return days}
+async function fetchCnyesDays(c){const bars=toBars(await cny('/charting/history?resolution=5&symbol=TWS:'+c+':STOCK'));const days={};
+  bars.forEach(b=>{const k=ymdOf(b.t);(days[k]||(days[k]=[])).push({t:b.t,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0})});
+  Object.values(days).forEach(a=>a.sort((x,y)=>x.t-y.t));return days}
+function vChips(){const hot=['2330','2409','3481','2317','2454'];const cs=[...new Set([...hot,...(cand?cand.list.map(x=>x.c):[]),...added])];
+  $('vChips').innerHTML=cs.map(c=>{const n=cand?.list.find(x=>x.c===c)||{n:Q[c]&&Q[c].n};return `<button data-vc="${c}" class="${c===RV.c?'on':''}">${c}${n&&n.n?' '+n.n:''}</button>`}).join('')}
+function vDateChips(dates,sel){const yest=prevTradeDate(dates);
+  $('vDates').innerHTML=dates.slice().sort().slice(-7).map(d=>`<button data-vd="${d}" class="${d===sel?'on':''}">${md(d)}${d===yest?' 昨日':d===today()?' 今天':''}</button>`).join('')||'<span class="mut">沒有可選的交易日</span>'}
+async function vScan(c,date){c=(c||RV.c||'').trim().toUpperCase();if(!/^\w{4,6}$/.test(c))return;
+  RV.c=c;if($('vCode'))$('vCode').value=c;vChips();$('vNote').textContent='讀取中…';$('vRes').innerHTML='';
+  try{
+    const file=await loadK5file(c);
+    const days=unpackK5(file);
+    let live=null;try{live=await fetchCnyesDays(c)}catch(e){live=null}
+    if(live)Object.assign(days,live);
+    RV.days=days;RV.src=(file&&file.src)||(live?'cnyes':'');
+    const dates=Object.keys(days).filter(d=>days[d]&&days[d].length).sort();
+    if(!date||!days[date])date=prevTradeDate(dates);
+    RV.date=date;vDateChips(dates,date);
+    let nm=c,mkt='';
+    try{const[q]=await cny('/quote/quotes/TWS:'+c+':STOCK?column=K,E,KEY,M,AI');if(q){nm=c+' '+(q['200009']||'');mkt=q['200011']==='OTC'?'上櫃':q['200011']==='TSE'?'上市':''}}catch(e){}
+    if(nm===c){const cd=cand?.list.find(x=>x.c===c);nm=c+' '+(cd&&cd.n||Q[c]&&Q[c].n||'')}
+    RV.name=nm;$('vName').textContent=nm;$('vDaylab').textContent=(date?md(date):'')+(mkt?' · '+mkt:'');
+    const bars=days[date]||[];RV.bars=bars;
+    const note=[];
+    if(!file)note.push('這檔沒有預存多日5分K，只能看鉅亨最近一個交易日（每晚會預存候選股＋熱門股）');
+    else if(file.gen)note.push('預存更新 '+file.gen);
+    if(!bars.length)note.push('這天沒有5分K資料');
+    RV.note=note.join(' · ');$('vNote').textContent=RV.note;
+    vDraw();
+  }catch(e){console.warn(e);$('vNote').textContent='讀取失敗，稍後再試'}}
+function vDraw(){
+  const el=$('vChart'),bars=RV.bars||[];
+  if(RV.chart){try{RV.chart.remove()}catch(e){}RV.chart=null}
+  if(!el||!window.LightweightCharts)return;
+  const first=bars.find(b=>hmOf(b.t)===900)||bars[0];
+  const L=first?simSide('L',{h:first.h,l:first.l},bars):null;
+  const S=first?simSide('S',{h:first.h,l:first.l},bars):null;
+  if(first){const rng=+(first.h-first.l).toFixed(2);
+    $('vOr').innerHTML=`第一根5分K（09:00）高 <b class="up">${f2(first.h)}</b>　低 <b class="dn">${f2(first.l)}</b>　區間 ${f2(rng)}　1張風險 <b class="${rng*1000>500?'up':''}">${Math.round(rng*1000).toLocaleString()}</b>`}
+  else $('vOr').textContent='沒有開盤第一根K';
+  const ch=LightweightCharts.createChart(el,{height:360,layout:{background:{color:'transparent'},textColor:'#8b93a1',fontSize:10,attributionLogo:false},grid:{vertLines:{color:'#1a1e26'},horzLines:{color:'#1a1e26'}},timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#2a2f3a',rightOffset:4},rightPriceScale:{borderColor:'#2a2f3a',scaleMargins:{top:.08,bottom:.22}},crosshair:{mode:0},handleScroll:true,handleScale:true});
+  RV.chart=ch;const sh=t=>t+28800;
+  const LV=first?[first.h,first.l,L&&L.tgt,S&&S.tgt].filter(x=>x!=null):[];
+  const cs=ch.addCandlestickSeries({upColor:'#ff4d4f',downColor:'#22c55e',borderVisible:false,wickUpColor:'#ff4d4f',wickDownColor:'#22c55e',autoscaleInfoProvider:orig=>{const r=orig();if(!r||!LV.length)return r;return{priceRange:{minValue:Math.min(r.priceRange.minValue,...LV),maxValue:Math.max(r.priceRange.maxValue,...LV)},margins:r.margins}}});
+  if(bars.length)cs.setData(bars.map(x=>({time:sh(x.t),open:x.o,high:x.h,low:x.l,close:x.c})));
+  const vs=ch.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});ch.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:0}});
+  if(bars.length)vs.setData(bars.map(x=>({time:sh(x.t),value:x.v,color:x.c>=x.o?'rgba(255,77,79,.45)':'rgba(34,197,94,.45)'})));
+  const pl=(price,color,style,title)=>price!=null&&cs.createPriceLine({price,color,lineWidth:1,lineStyle:style,axisLabelVisible:true,title});
+  if(first){pl(first.h,'#f5a524',0,'第一根高');pl(first.l,'#22c55e',0,'第一根低');if(L&&L.rng>0)pl(L.tgt,'#ff4d4f',2,'多目標');if(S&&S.rng>0)pl(S.tgt,'#22c55e',2,'空目標')}
+  const mk=[];
+  if(first)mk.push({time:sh(first.t),position:'belowBar',color:'#f5a524',shape:'circle',text:'第1根',size:1});
+  const addMk=(r,pre,col)=>{if(!r||!r.ev)return;r.ev.forEach(e=>{const lab=e.kind==='entry'?pre+'進':e.kind==='stop'?pre+'停':e.kind==='target1'?pre+'標':pre+'13:00';
+    const shape=e.kind==='entry'?'arrowUp':e.kind==='stop'?'square':e.kind==='target1'?'arrowDown':'circle';
+    const pos=e.kind==='entry'?(r.side==='L'?'belowBar':'aboveBar'):e.kind==='stop'?'aboveBar':'belowBar';
+    mk.push({time:sh(e.t),position:pos,color:col,shape,text:lab,size:1.4})})};
+  addMk(L,'多','#ff8a8c');addMk(S,'空','#5ee38c');
+  if(mk.length)cs.setMarkers(mk.sort((a,b)=>a.time-b.time));
+  ch.timeScale().fitContent();
+  vFill(L,S,first)}
+function vFill(L,S,first){
+  const box=$('vRes');if(!box)return;
+  if(!first){box.innerHTML='<div class="card mut">沒有第一根5分K，無法模擬</div>';return}
+  const card=(r,lab,cls)=>{
+    const [em,stcls]=r.st==='已達標'?['🎯','tgt']:r.st==='已停損'?['🛑','stop']:r.st==='13:00平倉'?['⏰','in']:r.st==='已觸發(進場)'?['🟢','in']:r.st==='無區間'?['⚪','wait']:['⚪','wait'];
+    const path=r.fillPx!=null?`進場 ${f2(r.fillPx)}（${hhmm(r.fillT)}）${r.exitPx!=null?` → 出場 ${f2(r.exitPx)}（${hhmm(r.exitT)}）`:''}`:'當天沒有觸發進場';
+    const pnl=r.pnl==null?'':`<div class="pnl ${r.pnl>0?'up':r.pnl<0?'dn':''}">${money(r.pnl)}</div><div class="mut">每張損益（已扣手續費、當沖稅）</div>`;
+    const warn=r.risk>500?'<span class="b r">停損超過500</span> ':'';
+    const spct=r.entry?((r.rng/r.entry)*100):0;
+    const w5=spct>5?'<span class="b r">⚠️ 停損超過5%</span> ':'';
+    return `<div class="card ${cls}"><div class="sidehd"><span>${lab}</span><span class="sig">${em}</span><span class="st ${stcls}">${r.st}</span>${warn}${w5}</div>
+      <div class="lv"><div><span>${lab==='做多'?'進場(高)':'進場(低)'}</span><b>${f2(r.entry)}</b></div><div><span>${lab==='做多'?'停損(低)':'停損(高)'}</span><b>${f2(r.stop)}</b></div><div><span>目標1:2</span><b>${f2(r.tgt)}</b></div><div><span>1張風險</span><b class="${r.risk>500?'up':''}">${r.risk.toLocaleString()}</b></div></div>
+      <div class="meta">${path}</div>${pnl}</div>`};
+  box.innerHTML=card(L,'做多','long')+card(S,'做空','short')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-rev],[data-vc],[data-vd]');if(!t)return;
+  if(t.dataset.rev){showTab('RV');vScan(t.dataset.rev);return}
+  if(t.dataset.vc){vScan(t.dataset.vc,RV.date);return}
+  if(t.dataset.vd){vScan(RV.c,t.dataset.vd)}});
+$('vGo').onclick=()=>vScan($('vCode').value);$('vCode').addEventListener('keydown',e=>{if(e.key==='Enter')vScan($('vCode').value)});
+
 init();
 if(location.hash==="#radar")setTimeout(()=>showTab("RD"),300);
+if(location.hash==="#review")setTimeout(()=>showTab("RV"),300);
 window.__stark={alertLog:[],fired(c,kind){return alertSeen((c||'_')+':'+kind)},store:alertStore,ping:pingNtf,unlock:unlockAudio};
 const _fa=fireAlert;fireAlert=function(c,kind,title,body,side){const ok=_fa(c,kind,title,body,side);if(ok)window.__stark.alertLog.push({c,kind,title,body,side});return ok};
 </script></body></html>
