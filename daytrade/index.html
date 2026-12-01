@@ -83,7 +83,7 @@ button.rev{padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 <div class="mut" style="margin-top:4px">先填進場價記一筆；出場後在下面按「平倉」補出場價。</div>
 <table id="tLog" style="margin-top:6px"></table></div>
 
-<h2>📈 盤中訊號 <span class="mut">開盤區間（09:00–09:05 第一根5分K）· 每檔多、空各一張</span></h2>
+<h2>📈 盤中訊號 <span class="mut">開盤區間（09:00–09:05 第一根5分K）· 只在 09:05–09:15 進場 · 每檔多、空各一張</span></h2>
 <div class="row"><input id="addCode" placeholder="加代號" inputmode="numeric"><button id="addBtn">＋ 加入</button></div>
 <div id="cards"></div>
 
@@ -123,9 +123,9 @@ button.rev{padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap}
 <li>每檔股票有兩張卡：<b>做多</b>（紅）和<b>做空</b>（綠）。狀態依盤中 5 分K 先後判斷：<b>未觸發</b>／<b>已觸發(進場)</b>／<b>已停損</b>／<b>已達標</b>。同一根K同時碰到停損和目標時，先算停損。</li>
 <li><b>做多</b>：突破第一根5分K高點進場，停損＝低點，目標＝高點＋2×(高−低)。</li>
 <li><b>做空</b>：跌破第一根低點進場，停損＝高點，目標＝低點−2×(高−低)。做空需當沖資格，零股不能空；平盤以下還要確認這檔可以放空。</li>
-<li>「1張風險」＝(高−低)×1000 元，多空相同。超過 500 元會標「停損超過500」（卡片變黃框），超過你的規則。</li>
-<li>09:05 以前還沒有區間，顯示「等 09:05」。</li>
-<li>紀律提醒（只提醒，要不要做由你決定）：一次最多1張、一天最多2筆、單日虧500或虧2筆就停、不攤平、13:00前平倉，12:50 跳提醒。大盤在月線下或上漲家數不到5成會提醒逆風。</li>
+<li>「1張風險」＝(高−低)×1000 元，多空相同。第一根5分K出來後會顯示。超過 2,000 元會標「風險超過2,000，不做」（卡片變黃框），這檔當天不做。</li>
+<li>09:05 以前還沒有區間，顯示「等 09:05」。進場只看 <b>09:05–09:15</b> 這段有沒有突破；超過 09:15 才碰到就不做。</li>
+<li>紀律提醒（只提醒，要不要做由你決定）：一次最多1張、一天最多2筆、每張風險超過 2,000 不做、單日虧到 <b>−2,000 就停手</b>、當天第一筆獲利單出場後就停手、同一檔一邊停損後不做反向、不攤平、13:00前平倉，12:50 跳提醒。大盤在月線下或上漲家數不到5成會提醒逆風。</li>
 <li>手續費＝成交金額×0.1425%×<span id="dDisc"></span>（買賣各一次，最低<span id="dMin"></span>元），當沖稅0.15%（賣出時）。實際以券商對帳單為準。</li>
 <li>候選股：前一天上漲、收在當天高檔、量≥5日均量1.5倍且≥3000張，強勢族群（★）優先。每晚更新。不在證交所／櫃買「當日可沖銷交易標的」名單，或是處置股，會標「⛔ 不可當沖」，不會出進場訊號或通知。標「漲停」的開盤常跳空，區間不好抓。</li>
 <li>報價來源：鉅亨網（cnyes）公開報價，每5秒更新；上方徽章顯示「最後成交距今幾秒」。下單一定要看券商App的即時價。手機螢幕關掉或切到別的App時，瀏覽器會暫停更新，回來會自動補抓。</li>
@@ -178,8 +178,8 @@ function discipline(){const t=trades();let P=0,L=0,open=0,big=0;t.forEach(x=>{co
  const w=[];const m=hm();
  if(cand&&cand.taiex&&(cand.taiex<cand.ma20||cand.breadth<50))w.push(['y',`🌧️ 大盤逆風：${cand.taiex<cand.ma20?'加權在月線下':''}${cand.taiex<cand.ma20&&cand.breadth<50?'、':''}${cand.breadth<50?'上漲家數 '+cand.breadth+'%':''}`]);
  if(t.length>2)w.push(['r',`⚠️ 今天已做 ${t.length} 筆，超過 2 筆`]);else if(t.length===2)w.push(['y','✋ 今天 2 筆已用完']);
- if(P<=-500)w.push(['r',`⚠️ 今日虧 ${Math.round(-P)}，已到 −500 停損線`]);
- if(L>=2)w.push(['r','⚠️ 已虧 2 筆，規則是停手']);
+ if(P<=-2000)w.push(['r',`⚠️ 今日虧 ${Math.round(-P)}，已到 −2,000 停手線`]);
+ const won=t.some(x=>{const p=pnl(x);return p!=null&&p>0});if(won)w.push(['y','✋ 今日已有獲利單，規則是停手']);
  if(big)w.push(['r','⚠️ 有超過 1 張的單']);
  if(t.some(x=>x.avg))w.push(['r','⚠️ 有攤平（虧損中再加碼）']);
  if(open&&m>=1250)w.push(['r','⏰ 還有未平倉！13:00 前要平']);else if(m>=1250&&m<1300)w.push(['y','⏰ 12:50 準備平倉，不再進場']);else if(m>=1300&&m<1335)w.push(['y','⏰ 已過 13:00，規則是不再進場']);
@@ -229,11 +229,11 @@ function fireAlert(c,kind,title,body,side){const id=(c||'_')+':'+kind;if(alertSe
 function pingNtf(){const title='史塔克｜通知已開啟',body='之後出現進場、停損、達標或5分型態確認時會通知你。網頁要開著才會通知。';
   toast(title,body);beep();try{if(navigator.vibrate)navigator.vibrate([200,80,200])}catch(e){}showNtf(title,body,'stark-on')}
 function notify(msg){fireAlert('_','msg:'+String(msg).slice(0,40),'史塔克交易助手',msg)}
-function checkSigAlerts(c,s,q){if(!s||!s.ready||!q||!(q.p>0))return;const n=q.n||'',px=f2(q.p),risk=s.bad?'（1張風險超過500）':'';
+function checkSigAlerts(c,s,q){if(!s||!s.ready||!q||!(q.p>0))return;const n=q.n||'',px=f2(q.p),risk=s.skipRisk?'（1張風險超過2,000，不做）':'';
   const sides=[{k:'L',kind:'',name:'做多',d:s.L,ent:`已突破開盤區間高點 ${f2(s.L.entry)}`,stp:`已跌破停損 ${f2(s.L.stop)}`,tg:`已到做多 1:2 目標 ${f2(s.L.tgt)}`},
                {k:'S',kind:'S',name:'做空',d:s.S,ent:`已跌破開盤區間低點 ${f2(s.S.entry)}`,stp:`已漲回停損 ${f2(s.S.stop)}`,tg:`已到做空 1:2 目標 ${f2(s.S.tgt)}`}];
   sides.forEach(x=>{if(!x.d)return;
-    if(x.d.st!=='未觸發'&&!cannotDT(c))fireAlert(c,x.kind+'entry','史塔克｜'+c+' '+x.name+' 進場訊號',`${c} ${n} 現價 ${px} ${x.ent}。停損 ${f2(x.d.stop)}，目標 ${f2(x.d.tgt)}${risk}`,x.k);
+    if(x.d.st!=='未觸發'&&!cannotDT(c)&&!s.skipRisk)fireAlert(c,x.kind+'entry','史塔克｜'+c+' '+x.name+' 進場訊號',`${c} ${n} 現價 ${px} ${x.ent}。停損 ${f2(x.d.stop)}，目標 ${f2(x.d.tgt)}${risk}`,x.k);
     if(x.d.st==='已達標')fireAlert(c,x.kind+'tgt','史塔克｜'+c+' '+x.name+' 達標',`${c} ${n} 現價 ${px} ${x.tg}。可考慮出場。`,x.k);
     if(x.d.st==='已停損')fireAlert(c,x.kind+'stop','史塔克｜'+c+' '+x.name+' 停損',`${c} ${n} 現價 ${px} ${x.stp}。若已進場請考慮停損。`,x.k)})}
 function checkPatAlerts(c,pats){(pats||[]).forEach(p=>{if(p.st!=='已突破'&&p.st!=='已跌破')return;const n=Q[c]?.n||'',act=p.st==='已突破'?'頸線突破':'頸線跌破';
@@ -278,13 +278,15 @@ function liveBar(c){const B=BARS[c],q=Q[c];if(!B||!B.today||!q||!q.p||!q.ts)retu
 function afterOrBars(c){const B=BARS[c];if(!B||!B.bars||!B.today)return[];
  const f=B.bars.find(x=>{const t=tpe(new Date(x.time*1000));return t.getHours()===9&&t.getMinutes()===0});
  return f?B.bars.filter(x=>x.time>f.time):B.bars.slice(1)}
+function barHm(b){const t=tpe(new Date((b.time||b.t)*1000));return t.getHours()*100+t.getMinutes()}
+function inEntryWin(b){const hm=barHm(b);return hm>=905&&hm<915}
 function walkSide(side,o,bars,q){const rng=+(o.h-o.l).toFixed(2);if(!(rng>0))return'未觸發';
  const tgt=side==='L'?o.h+2*rng:o.l-2*rng;let on=false;
- const step=(hi,lo)=>{if(!on){if(side==='L'?hi>o.h:lo<o.l)on=true;else return null}
+ const step=(hi,lo,allowEntry)=>{if(!on){if(!(allowEntry&&(side==='L'?hi>o.h:lo<o.l)))return null;on=true}
   const hs=side==='L'?lo<=o.l:hi>=o.h,ht=side==='L'?hi>=tgt:lo<=tgt;
   if(hs)return'已停損';if(ht)return'已達標';return null};
- for(const b of bars){const st=step(b.high,b.low);if(st)return st}
- if(q&&q.p>0){const st=step(q.p,q.p);if(st)return st}
+ for(const b of bars){const st=step(b.high,b.low,inEntryWin(b));if(st)return st}
+ if(on&&q&&q.p>0){const st=step(q.p,q.p,false);if(st)return st}
  return on?'已觸發(進場)':'未觸發'}
 function stMeta(st,side){return st==='已達標'?['🎯','tgt']:st==='已停損'?['🛑','stop']:st==='已觸發(進場)'?[side==='S'?'🔴':'🟢','in']:['⚪','wait']}
 function sig(c){const q=Q[c],o=OR[c],nodt=cannotDT(c);
@@ -293,8 +295,9 @@ function sig(c){const q=Q[c],o=OR[c],nodt=cannotDT(c);
  const rng=+(o.h-o.l).toFixed(2),risk=Math.round(rng*1000),bars=afterOrBars(c);
  const L={st:walkSide('L',o,bars,q),entry:o.h,stop:o.l,tgt:+(o.h+2*rng).toFixed(2)};
  const S={st:walkSide('S',o,bars,q),entry:o.l,stop:o.h,tgt:+(o.l-2*rng).toFixed(2)};
- if(nodt)return{ready:true,o,rng,risk,bad:risk>500||rng<=0,nodt,L,S,txt:'不可當沖，不提供進場訊號'};
- return{ready:true,o,rng,risk,bad:risk>500||rng<=0,nodt,L,S,txt:''}}
+ const skipRisk=risk>2000;
+ if(nodt)return{ready:true,o,rng,risk,bad:skipRisk||rng<=0,skipRisk,nodt,L,S,txt:'不可當沖，不提供進場訊號'};
+ return{ready:true,o,rng,risk,bad:skipRisk||rng<=0,skipRisk,nodt,L,S,txt:''}}
 function drawSide(c,side){const el=document.getElementById('ch_'+c+'_'+side),k=c+'_'+side;if(!el||!BARS[c]||!window.LightweightCharts)return;
  if(!charts[k]||charts[k].el!==el){const ch=LightweightCharts.createChart(el,{height:150,layout:{background:{color:'transparent'},textColor:'#8b93a1',fontSize:10,attributionLogo:false},grid:{vertLines:{visible:false},horzLines:{color:'#22262f'}},timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#2a2f3a'},rightPriceScale:{borderColor:'#2a2f3a'},handleScroll:false,handleScale:false});
   const s=ch.addCandlestickSeries({upColor:'#ff4d4f',downColor:'#22c55e',borderVisible:false,wickUpColor:'#ff4d4f',wickDownColor:'#22c55e'});charts[k]={el,ch,series:s,lines:[]}}
@@ -308,8 +311,8 @@ function draw(c){drawSide(c,'L');drawSide(c,'S')}
 function fillSide(el,c,s,side){const d=s[side],lab=side==='L'?'做多':'做空';
  const [em,cls]=s.ready?stMeta(d.st,side):[s.nodt?'⛔':'⚪','wait'];
  const st=s.ready?d.st:(s.txt||'未觸發');
- el.querySelector('.sidehd').innerHTML=`<span>${lab}</span><span class="sig">${em}</span><span class="st ${cls}">${st}</span>${s.bad&&s.o?`<span class="b r">${s.rng<=0?'無區間':'停損超過500'}</span>`:''}${s.nodt?'<span class="b r">⛔ 不可當沖</span>':''}`;
- el.querySelector('.lvw').innerHTML=s.o?`<div class="lv"><div><span>${side==='L'?'進場(高)':'進場(低)'}</span><b>${f2(d.entry)}</b></div><div><span>${side==='L'?'停損(低)':'停損(高)'}</span><b class="${side==='L'?'dn':'up'}">${f2(d.stop)}</b></div><div><span>目標1:2</span><b class="${side==='L'?'up':'dn'}">${f2(d.tgt)}</b></div><div><span>1張風險</span><b class="${s.risk>500?'up':''}">${s.risk.toLocaleString()}</b></div></div>`:'';
+ el.querySelector('.sidehd').innerHTML=`<span>${lab}</span><span class="sig">${em}</span><span class="st ${cls}">${st}</span>${s.skipRisk&&s.o?`<span class="b r">風險超過2,000，不做</span>`:(s.o&&!(s.rng>0)?`<span class="b r">無區間</span>`:'')}${s.nodt?'<span class="b r">⛔ 不可當沖</span>':''}`;
+ el.querySelector('.lvw').innerHTML=s.o?`<div class="lv"><div><span>${side==='L'?'進場(高)':'進場(低)'}</span><b>${f2(d.entry)}</b></div><div><span>${side==='L'?'停損(低)':'停損(高)'}</span><b class="${side==='L'?'dn':'up'}">${f2(d.stop)}</b></div><div><span>目標1:2</span><b class="${side==='L'?'up':'dn'}">${f2(d.tgt)}</b></div><div><span>1張風險</span><b class="${s.risk>2000?'up':''}">${s.risk.toLocaleString()}</b></div></div>`:'';
  el.classList.toggle('wb',!!s.bad);el.classList.toggle('nodt',!!s.nodt)}
 function renderCards(){const w=watch(),box=$('cards');const keep={};
  w.forEach(c=>{let wrap=document.getElementById('stk_'+c);
@@ -441,12 +444,14 @@ function simSide(side,first,bars){
   const entry=side==='L'?hi:lo,stop=side==='L'?lo:hi,tgt=side==='L'?+(hi+2*rng).toFixed(2):+(lo-2*rng).toFixed(2);
   const risk=Math.round(rng*1000),ev=[],res={side,entry,stop,tgt,rng,risk,st:'未觸發',fillT:null,fillPx:null,exitT:null,exitPx:null,exit:'',pnl:null,ev};
   if(!(rng>0)){res.st='無區間';return res}
+  if(risk>2000){res.st='風險超過2,000，不做';return res}
   const tradeBars=bars.filter(b=>{const hm=hmOf(b.t);return hm>=905&&hm<1300});
   const b1300=bars.find(b=>hmOf(b.t)>=1300);
   let filled=false,fillPx=null;
   const take=(t,kind,px)=>{res.st=kind==='stop'?'已停損':kind==='target1'?'已達標':'13:00平倉';res.exit=kind;res.exitT=t;res.exitPx=px;res.pnl=pnlK(side,fillPx,px);ev.push({t,kind,px})};
   for(const b of tradeBars){
     if(!filled){
+      const hm=hmOf(b.t);if(hm>=915)continue;
       const gap=side==='L'?b.o>entry:b.o<entry,cross=side==='L'?b.h>entry:b.l<entry;
       if(gap||cross){
         filled=true;fillPx=gap?b.o:entry;res.fillPx=fillPx;res.fillT=b.t;res.st='已觸發(進場)';ev.push({t:b.t,kind:'entry',px:fillPx});
@@ -501,7 +506,7 @@ function vDraw(){
   const L=first?simSide('L',{h:first.h,l:first.l},bars):null;
   const S=first?simSide('S',{h:first.h,l:first.l},bars):null;
   if(first){const rng=+(first.h-first.l).toFixed(2);
-    $('vOr').innerHTML=`第一根5分K（09:00）高 <b class="up">${f2(first.h)}</b>　低 <b class="dn">${f2(first.l)}</b>　區間 ${f2(rng)}　1張風險 <b class="${rng*1000>500?'up':''}">${Math.round(rng*1000).toLocaleString()}</b>`}
+    $('vOr').innerHTML=`第一根5分K（09:00）高 <b class="up">${f2(first.h)}</b>　低 <b class="dn">${f2(first.l)}</b>　區間 ${f2(rng)}　1張風險 <b class="${rng*1000>2000?'up':''}">${Math.round(rng*1000).toLocaleString()}</b>${rng*1000>2000?' <span class="b r">風險超過2,000，不做</span>':''}`}
   else $('vOr').textContent='沒有開盤第一根K';
   const ch=LightweightCharts.createChart(el,{height:360,layout:{background:{color:'transparent'},textColor:'#8b93a1',fontSize:10,attributionLogo:false},grid:{vertLines:{color:'#1a1e26'},horzLines:{color:'#1a1e26'}},timeScale:{timeVisible:true,secondsVisible:false,borderColor:'#2a2f3a',rightOffset:4},rightPriceScale:{borderColor:'#2a2f3a',scaleMargins:{top:.08,bottom:.22}},crosshair:{mode:0},handleScroll:true,handleScale:true});
   RV.chart=ch;const sh=t=>t+28800;
@@ -526,14 +531,14 @@ function vFill(L,S,first){
   const box=$('vRes');if(!box)return;
   if(!first){box.innerHTML='<div class="card mut">沒有第一根5分K，無法模擬</div>';return}
   const card=(r,lab,cls)=>{
-    const [em,stcls]=r.st==='已達標'?['🎯','tgt']:r.st==='已停損'?['🛑','stop']:r.st==='13:00平倉'?['⏰','in']:r.st==='已觸發(進場)'?['🟢','in']:r.st==='無區間'?['⚪','wait']:['⚪','wait'];
-    const path=r.fillPx!=null?`進場 ${f2(r.fillPx)}（${hhmm(r.fillT)}）${r.exitPx!=null?` → 出場 ${f2(r.exitPx)}（${hhmm(r.exitT)}）`:''}`:'當天沒有觸發進場';
+    const [em,stcls]=r.st==='已達標'?['🎯','tgt']:r.st==='已停損'?['🛑','stop']:r.st==='13:00平倉'?['⏰','in']:r.st==='已觸發(進場)'?['🟢','in']:['⚪','wait'];
+    const path=r.risk>2000?'風險超過2,000，不做':(r.fillPx!=null?`進場 ${f2(r.fillPx)}（${hhmm(r.fillT)}）${r.exitPx!=null?` → 出場 ${f2(r.exitPx)}（${hhmm(r.exitT)}）`:''}`:'當天 09:05–09:15 沒有觸發進場');
     const pnl=r.pnl==null?'':`<div class="pnl ${r.pnl>0?'up':r.pnl<0?'dn':''}">${money(r.pnl)}</div><div class="mut">每張損益（已扣手續費、當沖稅）</div>`;
-    const warn=r.risk>500?'<span class="b r">停損超過500</span> ':'';
+    const warn=r.risk>2000?'<span class="b r">風險超過2,000，不做</span> ':'';
     const spct=r.entry?((r.rng/r.entry)*100):0;
     const w5=spct>5?'<span class="b r">⚠️ 停損超過5%</span> ':'';
-    return `<div class="card ${cls}"><div class="sidehd"><span>${lab}</span><span class="sig">${em}</span><span class="st ${stcls}">${r.st}</span>${warn}${w5}</div>
-      <div class="lv"><div><span>${lab==='做多'?'進場(高)':'進場(低)'}</span><b>${f2(r.entry)}</b></div><div><span>${lab==='做多'?'停損(低)':'停損(高)'}</span><b>${f2(r.stop)}</b></div><div><span>目標1:2</span><b>${f2(r.tgt)}</b></div><div><span>1張風險</span><b class="${r.risk>500?'up':''}">${r.risk.toLocaleString()}</b></div></div>
+    return `<div class="card ${cls}${r.risk>2000?' wb':''}"><div class="sidehd"><span>${lab}</span><span class="sig">${em}</span><span class="st ${stcls}">${r.st}</span>${warn}${w5}</div>
+      <div class="lv"><div><span>${lab==='做多'?'進場(高)':'進場(低)'}</span><b>${f2(r.entry)}</b></div><div><span>${lab==='做多'?'停損(低)':'停損(高)'}</span><b>${f2(r.stop)}</b></div><div><span>目標1:2</span><b>${f2(r.tgt)}</b></div><div><span>1張風險</span><b class="${r.risk>2000?'up':''}">${r.risk.toLocaleString()}</b></div></div>
       <div class="meta">${path}</div>${pnl}</div>`};
   box.innerHTML=card(L,'做多','long')+card(S,'做空','short')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-rev],[data-vc],[data-vd]');if(!t)return;
